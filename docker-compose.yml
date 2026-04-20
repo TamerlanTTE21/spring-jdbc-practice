@@ -1,0 +1,14 @@
+# Use postgres/example user/password credentials
+
+services:
+
+  db:
+    image: postgres:15-alpine
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: spring-jdbc-tamerlan
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+
+
