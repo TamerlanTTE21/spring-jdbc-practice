@@ -2,17 +2,17 @@ package com.example.springjdbctamerlan.Controller;
 
 import com.example.springjdbctamerlan.SpringJdbcTamerlanApplication;
 import com.example.springjdbctamerlan.model.Customer;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import org.springframework.jdbc.support.rowset.SqlRowSet;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.sql.Date;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 @RestController
 public class CustomerController {
@@ -61,5 +61,47 @@ public class CustomerController {
         };
     }
 
+    @PostMapping("/customers")
+    public Customer create(@RequestBody Customer customer) {
+        SimpleJdbcInsert insert = new SimpleJdbcInsert(jdbcTemplate)
+                .withTableName("customers")
+                .usingGeneratedKeyColumns("id");
+
+        Map<String, Object> map = new HashMap<>();
+        map.put("name", customer.getName());
+        map.put("birthdate", customer.getBirthdate());
+        map.put("country", customer.getCountry());
+
+        int id = insert.executeAndReturnKey(map).intValue();
+
+        customer.setId(id);
+        return customer;
+    }
+
+    @PutMapping("/customers")
+    public Customer update(@RequestBody Customer customer) {
+        String sql = "update customers set name = ?, birthdate = ?, country = ? where id = ?";
+        int rowsAffected = jdbcTemplate.update(
+                sql,
+                customer.getName(),
+                customer.getBirthdate(),
+                customer.getCountry(),
+                customer.getId()
+        );
+        if (rowsAffected == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+
+        return customer;
+    }
+
+    @DeleteMapping("/customers/{id}")
+    public void delete(@PathVariable int id) {
+        String sql = "delete from customers where id = ?";
+        int rowsAffected = jdbcTemplate.update(sql, id);
+        if(rowsAffected == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+    }
 }
 

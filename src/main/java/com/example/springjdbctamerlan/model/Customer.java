@@ -10,7 +10,7 @@ import java.time.LocalDate;
 @AllArgsConstructor
 @NoArgsConstructor
 public class Customer {
-    private int id;
+    private Integer id;
     private String name;
     private LocalDate birthdate;
     private String country;
