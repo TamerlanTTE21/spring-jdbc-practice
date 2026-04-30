@@ -97,7 +97,12 @@ public class CustomerController {
 
     @DeleteMapping("/customers/{id}")
     public void delete(@PathVariable int id) {
-        String sql = "delete from customers where id = ?";
+        String sql = "delete from reviews where customer_id = ?";
+
+        jdbcTemplate.update(sql, id);
+
+        sql = "delete from customers where id = ?";
+
         int rowsAffected = jdbcTemplate.update(sql, id);
         if(rowsAffected == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
