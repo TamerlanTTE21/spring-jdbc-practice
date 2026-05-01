@@ -5,6 +5,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 @Data
 @AllArgsConstructor
@@ -14,4 +16,5 @@ public class Customer {
     private String name;
     private LocalDate birthdate;
     private String country;
+    private final List<Product> favoriteProducts = new ArrayList<>();
 }

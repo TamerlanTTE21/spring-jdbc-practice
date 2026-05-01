@@ -2,6 +2,7 @@ package com.example.springjdbctamerlan.Controller;
 
 import com.example.springjdbctamerlan.SpringJdbcTamerlanApplication;
 import com.example.springjdbctamerlan.model.Customer;
+import com.example.springjdbctamerlan.model.Product;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -41,15 +42,51 @@ public class CustomerController {
 //        return list;
 
         String sql = "select * from customers";
-        return jdbcTemplate.query(sql, rowMapper());
+        System.out.println(sql);
+        List<Customer> customers = jdbcTemplate.query(sql, rowMapper());
+
+        String sqlForProducts = """
+                select products.* from customers_favorite_products cfp
+                join products on cfp.product_id = products.id
+                where customer_id = ?""";
+
+        for (Customer customer : customers) {
+            System.out.println(sqlForProducts);
+            List<Product> products = jdbcTemplate.query(sqlForProducts, rowMapperProduct(), customer.getId());
+            customer.getFavoriteProducts().addAll(products);
+
+        }
+        return customers;
     }
+
 
 
     @GetMapping("/customers/{id}")
     public Customer findById(@PathVariable int id) {
         String sql = "select * from customers where id = ?";
-        return jdbcTemplate.queryForObject(sql, rowMapper(), id);
+        Customer customer = jdbcTemplate.query(sql, rowMapper(), id)
+                .stream()
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        String sqlForProducts = """
+                select products.* from customers_favorite_products cfp
+                join products on cfp.product_id = products.id
+                where customer_id = ?""";
+        List<Product> products = jdbcTemplate.query(sqlForProducts, rowMapperProduct(), id);
+        customer.getFavoriteProducts().addAll(products);
+        return customer;
     }
+
+    private RowMapper<Product> rowMapperProduct() {
+        return (rs, rowNum) -> {
+            int id = rs.getInt("id");
+            String name = rs.getString("name");
+            Double price = rs.getDouble("price");
+            return new Product(id, name, price);
+        };
+    }
+
 
     private RowMapper<Customer> rowMapper() {
         return (rs, rowNum) -> {
@@ -104,7 +141,7 @@ public class CustomerController {
         sql = "delete from customers where id = ?";
 
         int rowsAffected = jdbcTemplate.update(sql, id);
-        if(rowsAffected == 0) {
+        if (rowsAffected == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
     }
